@@ -1,33 +1,137 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:intl/intl.dart';
+import '../../infrastructure/datasource/mysql_helper.dart';
+import '../providers/smartwatch_providers.dart';
 import '../views/alerts_view.dart';
 import '../views/rewards_view.dart';
 import '../views/iot_home_view.dart';
 
-class WatchHomeScreen extends StatefulWidget {
+class WatchHomeScreen extends ConsumerStatefulWidget {
   const WatchHomeScreen({super.key});
 
   @override
-  State<WatchHomeScreen> createState() => _WatchHomeScreenState();
+  ConsumerState<WatchHomeScreen> createState() => _WatchHomeScreenState();
 }
 
-class _WatchHomeScreenState extends State<WatchHomeScreen> {
+class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
   late final PageController _pageController;
   int _currentPage = 0;
+
+  bool _isLinked = false;
+  bool _isLoading = true;
+  String _pairingPin = '';
+  String _deviceId = '';
+  Timer? _pollTimer;
 
   @override
   void initState() {
     super.initState();
-    // Iniciar en la pantalla central (Premios/Progreso) o Alertas (página 0)
-    // El orden de las capturas es: 0: Alertas, 1: Premios, 2: Hogar.
     _pageController = PageController(initialPage: _currentPage);
+    _checkSessionAndDevice();
   }
 
   @override
   void dispose() {
+    _pollTimer?.cancel();
     _pageController.dispose();
     super.dispose();
+  }
+
+  Future<void> _checkSessionAndDevice() async {
+    final prefs = await SharedPreferences.getInstance();
+    
+    // Obtener o generar device_id único para este reloj
+    String? devId = prefs.getString('device_id');
+    if (devId == null) {
+      devId = 'watch_${DateTime.now().millisecondsSinceEpoch}';
+      await prefs.setString('device_id', devId);
+    }
+    _deviceId = devId;
+
+    // Verificar si ya tiene sesión vinculada
+    final String? savedUser = prefs.getString('linked_username');
+    if (savedUser != null) {
+      setState(() {
+        _isLinked = true;
+        _isLoading = false;
+      });
+      _refreshProviders();
+    } else {
+      setState(() {
+        _isLinked = false;
+        _isLoading = false;
+      });
+      _generatePin();
+    }
+  }
+
+  Future<void> _generatePin() async {
+    try {
+      final response = await MySqlHelper.post('generate_pairing_code', {
+        'device_id': _deviceId,
+      });
+      if (response != null && response['success'] == true) {
+        setState(() {
+          _pairingPin = response['pin'] as String;
+        });
+        _startPolling();
+      }
+    } catch (e) {
+      debugPrint('Error al generar PIN: $e');
+      // Reintentar en 5 segundos si falla la conexión
+      Future.delayed(const Duration(seconds: 5), _generatePin);
+    }
+  }
+
+  void _startPolling() {
+    _pollTimer?.cancel();
+    _pollTimer = Timer.periodic(const Duration(seconds: 30), (timer) async {
+      try {
+        final response = await MySqlHelper.post('check_pairing_status', {
+          'device_id': _deviceId,
+        });
+        if (response != null && response['success'] == true && response['linked'] == true) {
+          _pollTimer?.cancel();
+          final userData = response['user'];
+          
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString('linked_name', userData['name'] as String? ?? '');
+          await prefs.setString('linked_username', userData['username'] as String? ?? '');
+          await prefs.setString('linked_role', userData['role'] as String? ?? '');
+
+          setState(() {
+            _isLinked = true;
+          });
+
+          _refreshProviders();
+        }
+      } catch (e) {
+        debugPrint('Error consultando estado de vinculación: $e');
+      }
+    });
+  }
+
+  Future<void> _unlinkDevice() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('linked_username');
+    await prefs.remove('linked_name');
+    await prefs.remove('linked_role');
+    _pollTimer?.cancel();
+    setState(() {
+      _isLinked = false;
+      _pairingPin = '';
+    });
+    _generatePin();
+  }
+
+  void _refreshProviders() {
+    // Forzar la recarga de datos en Riverpod
+    ref.invalidate(alertsProvider);
+    ref.invalidate(iotDevicesProvider);
+    ref.invalidate(progressProvider);
   }
 
   void _onPageChanged(int index) {
@@ -46,49 +150,131 @@ class _WatchHomeScreenState extends State<WatchHomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // Usar LayoutBuilder para determinar si estamos en una pantalla cuadrada o redonda,
-    // y ajustar el padding adecuadamente.
+    Widget content;
+
+    if (_isLoading) {
+      content = const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFF9C27B0),
+        ),
+      );
+    } else if (!_isLinked) {
+      content = _buildPairingScreen();
+    } else {
+      content = Column(
+        children: [
+          const SizedBox(height: 18), // Empujar abajo de la zona curva estrecha
+          // Encabezado con píldoras de navegación
+          _buildNavigationBar(),
+          
+          // Contenido de Pantallas (Swipeable PageView)
+          Expanded(
+            child: PageView(
+              controller: _pageController,
+              onPageChanged: _onPageChanged,
+              children: const [
+                AlertsView(),
+                RewardsView(),
+                IoTHomeView(),
+              ],
+            ),
+          ),
+
+          // Hora digital en el pie de página (Doble toque para desvincular)
+          GestureDetector(
+            onDoubleTap: _unlinkDevice,
+            child: const Padding(
+              padding: EdgeInsets.only(bottom: 12.0),
+              child: DynamicClock(),
+            ),
+          ),
+        ],
+      );
+    }
+
     return Scaffold(
       body: SafeArea(
         child: Container(
-          color: Colors.black, // Fondo oscuro profundo para smartwatches
-          child: Column(
-            children: [
-              const SizedBox(height: 18), // Aumentado para empujar hacia abajo de la zona curva estrecha
-              // Encabezado con píldoras de navegación
-              _buildNavigationBar(),
-              
-              // Contenido de Pantallas (Swipeable PageView)
-              Expanded(
-                child: PageView(
-                  controller: _pageController,
-                  onPageChanged: _onPageChanged,
-                  children: const [
-                    AlertsView(),
-                    RewardsView(),
-                    IoTHomeView(),
-                  ],
-                ),
-              ),
-
-              // Hora digital en el pie de página
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12.0), // Aumentado para evitar el borde inferior extremo
-                child: DynamicClock(),
-              ),
-            ],
-          ),
+          color: Colors.black,
+          child: content,
         ),
+      ),
+    );
+  }
+
+  Widget _buildPairingScreen() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16.0),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const SizedBox(height: 20),
+          const Icon(
+            Icons.watch_rounded,
+            color: Color(0xFF9C27B0),
+            size: 32,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Vincular Reloj',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 2),
+          const Text(
+            'Ingresa este PIN en tu app móvil:',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 9,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            decoration: BoxDecoration(
+              color: const Color(0xFF1E2738),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFF9C27B0).withAlpha(100), width: 1.2),
+            ),
+            child: Text(
+              _pairingPin.isEmpty ? '...' : _pairingPin,
+              style: const TextStyle(
+                color: Color(0xFFFFB300),
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 4,
+              ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Esperando vinculación...',
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 8,
+              fontStyle: FontStyle.italic,
+            ),
+          ),
+          const Spacer(),
+          const Padding(
+            padding: EdgeInsets.only(bottom: 6.0),
+            child: DynamicClock(),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildNavigationBar() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 10.0), // Reducido para dar más ancho disponible
+      margin: const EdgeInsets.symmetric(horizontal: 10.0),
       padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 4.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF131622), // Fondo de la barra de pestañas (oscuro)
+        color: const Color(0xFF131622),
         borderRadius: BorderRadius.circular(20),
       ),
       child: SingleChildScrollView(
@@ -116,9 +302,9 @@ class _WatchHomeScreenState extends State<WatchHomeScreen> {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 4.0), // Más compacto
+        padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 4.0),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF9C27B0) : Colors.transparent, // Píldora activa morada
+          color: isActive ? const Color(0xFF9C27B0) : Colors.transparent,
           borderRadius: BorderRadius.circular(15),
         ),
         child: Row(
@@ -126,14 +312,14 @@ class _WatchHomeScreenState extends State<WatchHomeScreen> {
           children: [
             Text(
               emoji,
-              style: const TextStyle(fontSize: 10), // Más compacto
+              style: const TextStyle(fontSize: 10),
             ),
             const SizedBox(width: 2),
             Text(
               label,
               style: TextStyle(
                 color: isActive ? Colors.white : Colors.grey.shade400,
-                fontSize: 8, // Más compacto
+                fontSize: 8,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -144,7 +330,6 @@ class _WatchHomeScreenState extends State<WatchHomeScreen> {
   }
 }
 
-// Widget de reloj dinámico
 class DynamicClock extends StatefulWidget {
   const DynamicClock({super.key});
 
