@@ -1,25 +1,31 @@
 import '../../domain/datasources/iot_datasource.dart';
 import '../../domain/entities/iot_device.dart';
+import 'mysql_helper.dart';
 
 class IoTDatasourceImpl implements IoTDatasource {
-  static final List<IoTDevice> _devices = [
-    IoTDevice(id: '1', name: 'Luces', iconType: 'light', isOn: true),
-    IoTDevice(id: '2', name: 'Termostato', iconType: 'thermostat', isOn: false),
-    IoTDevice(id: '3', name: 'Smart', iconType: 'smart', isOn: true),
-  ];
-
   @override
   Future<List<IoTDevice>> getDevices() async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    return List.from(_devices);
+    final result = await MySqlHelper.post('get_devices');
+    if (result is List) {
+      return result.map((item) {
+        final String type = item['type'] as String? ?? 'light';
+        return IoTDevice(
+          id: item['id'].toString(),
+          name: item['name'] as String? ?? '',
+          // Mapeamos 'tv' del backend a 'smart' en el smartwatch para usar el emoji correcto
+          iconType: type == 'tv' ? 'smart' : type,
+          isOn: item['isOn'] as bool? ?? false,
+        );
+      }).toList();
+    }
+    return [];
   }
 
   @override
   Future<void> toggleDevice(String id, bool status) async {
-    await Future.delayed(const Duration(milliseconds: 50));
-    final index = _devices.indexWhere((dev) => dev.id == id);
-    if (index != -1) {
-      _devices[index] = _devices[index].copyWith(isOn: status);
-    }
+    await MySqlHelper.post('update_device_status', {
+      'id': id,
+      'is_on': status ? 1 : 0,
+    });
   }
 }
