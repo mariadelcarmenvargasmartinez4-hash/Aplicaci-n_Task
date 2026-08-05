@@ -8,6 +8,7 @@ import '../providers/smartwatch_providers.dart';
 import '../views/alerts_view.dart';
 import '../views/rewards_view.dart';
 import '../views/iot_home_view.dart';
+import '../views/settings_view.dart';
 
 class WatchHomeScreen extends ConsumerStatefulWidget {
   const WatchHomeScreen({super.key});
@@ -172,21 +173,19 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
             child: PageView(
               controller: _pageController,
               onPageChanged: _onPageChanged,
-              children: const [
-                AlertsView(),
-                RewardsView(),
-                IoTHomeView(),
+              children: [
+                const AlertsView(),
+                const RewardsView(),
+                const IoTHomeView(),
+                SettingsView(onUnlink: _unlinkDevice),
               ],
             ),
           ),
 
-          // Hora digital en el pie de página (Doble toque para desvincular)
-          GestureDetector(
-            onDoubleTap: _unlinkDevice,
-            child: const Padding(
-              padding: EdgeInsets.only(bottom: 12.0),
-              child: DynamicClock(),
-            ),
+          // Hora digital en el pie de página
+          const Padding(
+            padding: EdgeInsets.only(bottom: 12.0),
+            child: DynamicClock(),
           ),
         ],
       );
@@ -288,6 +287,8 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
             _buildTabItem(1, '🏆', 'Premios'),
             const SizedBox(width: 3),
             _buildTabItem(2, '💡', 'Hogar'),
+            const SizedBox(width: 3),
+            _buildTabItem(3, '⚙️', 'Ajustes'),
           ],
         ),
       ),
