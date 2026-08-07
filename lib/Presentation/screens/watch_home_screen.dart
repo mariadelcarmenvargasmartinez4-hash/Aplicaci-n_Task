@@ -77,6 +77,7 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
       if (response != null && response['success'] == true) {
         setState(() {
           _pairingPin = response['pin'] as String;
+          _pinGeneratedAt = DateTime.now();
         });
         _startPolling();
       }
@@ -87,9 +88,22 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
     }
   }
 
+  // Timestamp en que se generó el PIN actual, para saber cuándo renovarlo
+  DateTime? _pinGeneratedAt;
+
   void _startPolling() {
     _pollTimer?.cancel();
-    _pollTimer = Timer.periodic(const Duration(seconds: 30), (timer) async {
+    // Polling cada 5 segundos para detectar vinculación casi al instante
+    _pollTimer = Timer.periodic(const Duration(seconds: 5), (timer) async {
+      // Auto-renovar el PIN si lleva más de 4 minutos (expira a los 5 min)
+      if (_pinGeneratedAt != null &&
+          DateTime.now().difference(_pinGeneratedAt!).inSeconds >= 240) {
+        debugPrint('PIN cerca de expirar, renovando...');
+        _pollTimer?.cancel();
+        await _generatePin();
+        return;
+      }
+
       try {
         final response = await MySqlHelper.post('check_pairing_status', {
           'device_id': _deviceId,
