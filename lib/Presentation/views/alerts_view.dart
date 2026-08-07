@@ -12,33 +12,43 @@ class AlertsView extends ConsumerWidget {
     return alertsState.when(
       data: (alerts) {
         if (alerts.isEmpty) {
-          return const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.check_circle_outline,
-                  color: Color(0xFF00C853),
-                  size: 40,
-                ),
-                SizedBox(height: 8),
-                Text(
-                  '¡Todo al día!',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
+          return Center(
+            child: TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0.0, end: 1.0),
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.elasticOut,
+              builder: (context, value, child) {
+                return Transform.scale(
+                  scale: value,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(
+                        Icons.check_circle_rounded,
+                        color: Color(0xFF10B981), // Electric Green
+                        size: 48,
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        '¡Todo al día!',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'No hay tareas pendientes',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 153),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                SizedBox(height: 4),
-                Text(
-                  'No hay tareas pendientes',
-                  style: TextStyle(
-                    color: Colors.grey,
-                    fontSize: 10,
-                  ),
-                ),
-              ],
+                );
+              },
             ),
           );
         }
@@ -47,33 +57,51 @@ class AlertsView extends ConsumerWidget {
         final currentAlert = alerts.first;
 
         return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 22.0), // Incrementado para alejar los botones de los bordes del círculo
+          padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SizedBox(height: 10),
+              // Badge de contador
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFA855F7).withValues(alpha: 51),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: const Color(0xFFA855F7).withValues(alpha: 128), width: 1),
+                ),
+                child: Text(
+                  '${alerts.length} pendiente${alerts.length > 1 ? 's' : ''}',
+                  style: const TextStyle(
+                    color: Color(0xFFA855F7),
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
               // Título de la alerta
               Text(
                 currentAlert.title,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 15, // Ligeramente más compacto
+                  fontSize: 15,
                   fontWeight: FontWeight.bold,
+                  height: 1.2,
                 ),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 4),
               // Asignación
               Text(
-                'Asignado a: ${currentAlert.assignedTo}',
-                style: const TextStyle(
-                  color: Colors.grey,
+                '👤 ${currentAlert.assignedTo}',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 153),
                   fontSize: 11,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               // Botones de acción rápida
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -81,10 +109,19 @@ class AlertsView extends ConsumerWidget {
                   // Botón Hecho
                   Expanded(
                     child: Container(
-                      margin: const EdgeInsets.only(right: 4), // Reducido para dar más espacio interno
+                      margin: const EdgeInsets.only(right: 6),
+                      decoration: BoxDecoration(
+                        boxShadow: [
+                          BoxShadow(
+                            color: const Color(0xFF10B981).withValues(alpha: 76),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF00C853), // Verde
+                          backgroundColor: const Color(0xFF10B981), // Electric Green
                           foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
                           shape: RoundedRectangleBorder(
@@ -95,10 +132,10 @@ class AlertsView extends ConsumerWidget {
                         onPressed: () {
                           ref.read(alertsProvider.notifier).markAsDone(currentAlert.id);
                         },
-                        icon: const Icon(Icons.check_box_outlined, size: 12),
+                        icon: const Icon(Icons.check_circle_rounded, size: 14),
                         label: const Text(
                           'Hecho',
-                          style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
                         ),
                       ),
                     ),
@@ -106,13 +143,13 @@ class AlertsView extends ConsumerWidget {
                   // Botón Posponer
                   Expanded(
                     child: Container(
-                      margin: const EdgeInsets.only(left: 4),
+                      margin: const EdgeInsets.only(left: 6),
                       child: ElevatedButton.icon(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF1E2738), // Fondo oscuro
-                          foregroundColor: Colors.white70,
+                          backgroundColor: const Color(0xFF202020), // Fondo oscuro
+                          foregroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                          side: const BorderSide(color: Colors.white12, width: 1),
+                          side: BorderSide(color: const Color(0xFFEF4444).withValues(alpha: 102), width: 1),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                           ),
@@ -121,10 +158,10 @@ class AlertsView extends ConsumerWidget {
                         onPressed: () {
                           ref.read(alertsProvider.notifier).snoozeAlert(currentAlert.id);
                         },
-                        icon: const Icon(Icons.access_time, size: 12, color: Color(0xFFFF5252)),
+                        icon: const Icon(Icons.snooze_rounded, size: 14, color: Color(0xFFEF4444)),
                         label: const Text(
-                          'Posponer',
-                          style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold),
+                          'Posp.',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),

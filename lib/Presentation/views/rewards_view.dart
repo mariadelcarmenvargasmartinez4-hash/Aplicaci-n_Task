@@ -18,15 +18,27 @@ class RewardsView extends ConsumerWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SizedBox(height: 10),
-              // Icono de trofeo estilizado
-              const Text(
-                '🏆', // Usar emoji grande para consistencia con imagen
-                style: TextStyle(
-                  fontSize: 32,
+              const SizedBox(height: 6),
+              // Icono de trofeo estilizado con resplandor si está completado
+              Container(
+                decoration: percentage >= 1.0 ? BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFF59E0B).withValues(alpha: 102),
+                      blurRadius: 16,
+                      spreadRadius: 4,
+                    )
+                  ],
+                ) : null,
+                child: const Text(
+                  '🏆',
+                  style: TextStyle(
+                    fontSize: 32,
+                  ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               // Título "Mi Progreso"
               const Text(
                 'Mi Progreso',
@@ -34,13 +46,14 @@ class RewardsView extends ConsumerWidget {
                   color: Colors.white,
                   fontSize: 14,
                   fontWeight: FontWeight.bold,
+                  letterSpacing: 0.5,
                 ),
               ),
               const SizedBox(height: 12),
               // Barra de progreso animada
               TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0, end: percentage),
-                duration: const Duration(milliseconds: 600),
+                duration: const Duration(milliseconds: 800),
                 curve: Curves.easeOutCubic,
                 builder: (context, value, child) {
                   return Column(
@@ -48,10 +61,11 @@ class RewardsView extends ConsumerWidget {
                       // Riel de progreso
                       Container(
                         width: double.infinity,
-                        height: 8,
+                        height: 12, // Más gruesa
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1E2738), // Fondo oscuro de la barra
-                          borderRadius: BorderRadius.circular(4),
+                          color: const Color(0xFF1E1E1E), // Fondo oscuro
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: Colors.white10, width: 1),
                         ),
                         child: Align(
                           alignment: Alignment.centerLeft,
@@ -61,11 +75,19 @@ class RewardsView extends ConsumerWidget {
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
-                                    Color(0xFFFFB300), // Naranja/Amarillo
-                                    Color(0xFFFF8F00),
+                                    Color(0xFFF59E0B), // Amber
+                                    Color(0xFFD97706),
                                   ],
                                 ),
-                                borderRadius: BorderRadius.circular(4),
+                                borderRadius: BorderRadius.circular(6),
+                                boxShadow: [
+                                  if (value > 0)
+                                    BoxShadow(
+                                      color: const Color(0xFFF59E0B).withValues(alpha: 102),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 1),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
@@ -75,15 +97,42 @@ class RewardsView extends ConsumerWidget {
                   );
                 },
               ),
-              const SizedBox(height: 8),
-              // Puntos
+              const SizedBox(height: 12),
+              // Puntos en display grande
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Text(
+                    '${progress.currentPoints}',
+                    style: const TextStyle(
+                      color: Color(0xFFF59E0B),
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1,
+                    ),
+                  ),
+                  Text(
+                    ' / ${progress.targetPoints} pts',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 153),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
               Text(
-                '${progress.currentPoints} / ${progress.targetPoints} pts',
-                style: const TextStyle(
-                  color: Color(0xFFFFB300),
-                  fontSize: 11,
-                  fontWeight: FontWeight.bold,
+                'Siguiente: Premio Misterioso', // Placeholder para el premio
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 102),
+                  fontSize: 9,
+                  fontStyle: FontStyle.italic,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),

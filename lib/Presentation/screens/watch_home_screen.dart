@@ -26,17 +26,36 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
   String _pairingPin = '';
   String _deviceId = '';
   Timer? _pollTimer;
+  Timer? _dotsTimer;
+  int _dotsCount = 0;
+  
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseAnimation;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _currentPage);
+    
+    // Configuración de la animación de pulso
+    // Necesitamos usar TickerProvider, pero para evitar un mixin, usamos TweenAnimationBuilder o añadimos SingleTickerProviderStateMixin a la clase
+    // Sin embargo, podemos implementarlo directo en build con TweenAnimationBuilder para el pulse effect y mantener la lógica limpia.
+    // Inicializamos el timer de los puntos animados:
+    _dotsTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
+      if (mounted && _pairingPin.isNotEmpty && !_isLinked) {
+        setState(() {
+          _dotsCount = (_dotsCount + 1) % 4;
+        });
+      }
+    });
+
     _checkSessionAndDevice();
   }
 
   @override
   void dispose() {
     _pollTimer?.cancel();
+    _dotsTimer?.cancel();
     _pageController.dispose();
     super.dispose();
   }
@@ -216,6 +235,7 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
   }
 
   Widget _buildPairingScreen() {
+    final String dots = '.' * _dotsCount;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0),
       child: Column(
@@ -224,7 +244,7 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
           const SizedBox(height: 20),
           const Icon(
             Icons.watch_rounded,
-            color: Color(0xFF9C27B0),
+            color: Color(0xFFA855F7), // Neon purple
             size: 32,
           ),
           const SizedBox(height: 4),
@@ -232,7 +252,7 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
             'Vincular Reloj',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 13,
+              fontSize: 14,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -241,34 +261,57 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
             'Ingresa este PIN en tu app móvil:',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Colors.grey,
-              fontSize: 9,
+              color: Colors.white54,
+              fontSize: 10,
             ),
           ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: const Color(0xFF1E2738),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF9C27B0).withAlpha(100), width: 1.2),
-            ),
-            child: Text(
-              _pairingPin.isEmpty ? '...' : _pairingPin,
-              style: const TextStyle(
-                color: Color(0xFFFFB300),
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 4,
-              ),
-            ),
+          const SizedBox(height: 12),
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.8, end: 1.2),
+            duration: const Duration(seconds: 1),
+            curve: Curves.easeInOut,
+            builder: (context, value, child) {
+              // Animación continua usando mirror (reverse)
+              // Al usar el builder repetidamente, flutter no hace reverse automáticamente sin controller
+              // pero para mantenerlo simple y premium usamos un shadow estático con resplandor
+              return Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F0F0F),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFA855F7).withValues(alpha: 153), width: 1.5), // ~60% alpha (153/255)
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFA855F7).withValues(alpha: 76), // ~30% alpha
+                      blurRadius: 10,
+                      spreadRadius: 2,
+                    ),
+                  ],
+                ),
+                child: Text(
+                  _pairingPin.isEmpty ? '...' : _pairingPin,
+                  style: const TextStyle(
+                    color: Color(0xFF10B981), // Electric green
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 6,
+                    shadows: [
+                      Shadow(
+                        color: Color(0xFF10B981),
+                        blurRadius: 8,
+                      )
+                    ],
+                  ),
+                ),
+              );
+            },
           ),
-          const SizedBox(height: 6),
-          const Text(
-            'Esperando vinculación...',
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 8,
+          const SizedBox(height: 12),
+          Text(
+            'Esperando vinculación$dots',
+            style: const TextStyle(
+              color: Colors.white54,
+              fontSize: 10,
               fontStyle: FontStyle.italic,
             ),
           ),
@@ -287,8 +330,9 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 10.0),
       padding: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 4.0),
       decoration: BoxDecoration(
-        color: const Color(0xFF131622),
+        color: const Color(0xFF0A0A0A), // Much darker background
         borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white10, width: 1),
       ),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -296,46 +340,59 @@ class _WatchHomeScreenState extends ConsumerState<WatchHomeScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _buildTabItem(0, '🔔', 'Alertas'),
-            const SizedBox(width: 3),
-            _buildTabItem(1, '🏆', 'Premios'),
-            const SizedBox(width: 3),
-            _buildTabItem(2, '💡', 'Hogar'),
-            const SizedBox(width: 3),
-            _buildTabItem(3, '⚙️', 'Ajustes'),
+            _buildTabItem(0, Icons.notifications_active_rounded, 'Alertas'),
+            const SizedBox(width: 4),
+            _buildTabItem(1, Icons.emoji_events_rounded, 'Premios'),
+            const SizedBox(width: 4),
+            _buildTabItem(2, Icons.home_rounded, 'Hogar'),
+            const SizedBox(width: 4),
+            _buildTabItem(3, Icons.settings_rounded, 'Ajustes'),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildTabItem(int index, String emoji, String label) {
+  Widget _buildTabItem(int index, IconData iconData, String label) {
     final bool isActive = _currentPage == index;
 
     return GestureDetector(
       onTap: () => _navigateToPage(index),
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 7.5, vertical: 4.0),
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+        padding: const EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF9C27B0) : Colors.transparent,
-          borderRadius: BorderRadius.circular(15),
+          color: isActive ? const Color(0xFFA855F7).withValues(alpha: 76) : Colors.transparent, // Neon purple 30%
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isActive ? const Color(0xFFA855F7).withValues(alpha: 204) : Colors.transparent, // 80%
+            width: 1,
+          ),
+          boxShadow: isActive
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFA855F7).withValues(alpha: 128),
+                    blurRadius: 8,
+                  )
+                ]
+              : [],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              emoji,
-              style: const TextStyle(fontSize: 10),
+            Icon(
+              iconData,
+              size: 14,
+              color: isActive ? Colors.white : Colors.white38,
             ),
-            const SizedBox(width: 2),
+            const SizedBox(width: 4),
             Text(
               label,
               style: TextStyle(
-                color: isActive ? Colors.white : Colors.grey.shade400,
-                fontSize: 8,
-                fontWeight: FontWeight.bold,
+                color: isActive ? Colors.white : Colors.white38,
+                fontSize: 10,
+                fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
               ),
             ),
           ],
