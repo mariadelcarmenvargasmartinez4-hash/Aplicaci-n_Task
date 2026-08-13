@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HomeTask Admin - Panel de Control REST API</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #09090b;
+      --card-bg: rgba(24, 24, 27, 0.7);
+      --border: rgba(255, 255, 255, 0.1);
+      --accent: #a855f7;
+      --accent-glow: rgba(168, 85, 247, 0.4);
+      --green: #10b981;
+      --text: #f4f4f5;
+      --text-muted: #a1a1aa;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem;
+      background-image: 
+        radial-gradient(at 10% 10%, rgba(168, 85, 247, 0.15) 0px, transparent 50%),
+        radial-gradient(at 90% 90%, rgba(16, 185, 129, 0.1) 0px, transparent 50%);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff 0%, #a855f7 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .status-badge {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      padding: 0.4rem 1rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      background-color: var(--green);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 600;
+      margin-bottom: 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+
+      color: #fff;
+    }
+
+    .item-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      transition: all 0.2s ease;
+    }
+
+    .item-row:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px var(--accent-glow);
+    }
+
+    .item-info h4 {
+      font-size: 0.95rem;
+      font-weight: 600;
+
+    }
+
+    .item-info p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .toggle-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border: none;
+      color: #fff;
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .toggle-btn.active {
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+    }
+
+    .btn-add {
+      background: var(--accent);
+      border: none;
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+
+    .btn-add:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .form-group {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    input[type="text"], input[type="number"] {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid var(--border);
+      color: white;
+      padding: 0.5rem 0.8rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div>
+      <h1>HomeTask REST API & Base de Datos</h1>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.2rem;">Panel de control en tiempo real para el Smartwatch</p>
+    </div>
+    <div class="status-badge">
+      <div class="status-dot"></div>
+      Servidor REST En Línea (Puerto 3000)
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- Card Tareas -->
+    <div class="card">
+      <div class="card-title">
+        <span>📋 Alertas / Tareas</span>
+      </div>
+      <ul class="item-list" id="tasks-list">
+        <!-- Renderizado dinámico -->
+      </ul>
+      <div class="form-group">
+        <input type="text" id="new-task-title" placeholder="Nueva tarea...">
+        <input type="number" id="new-task-points" placeholder="Pts" style="width: 70px;">
+        <button class="btn-add" onclick="addTask()">Agregar</button>
+      </div>
+    </div>
+
+    <!-- Card IoT SmartHome -->
+    <div class="card">
+      <div class="card-title">
+        <span>🏠 Dispositivos Smart Home</span>
+      </div>
+      <ul class="item-list" id="devices-list">
+        <!-- Renderizado dinámico -->
+      </ul>
+    </div>
+
+    <!-- Card Historial Recompensas -->
+    <div class="card">
+      <div class="card-title">
+        <span>🏆 Recompensas Canjeadas</span>
+      </div>
+      <ul class="item-list" id="rewards-list">
+        <!-- Renderizado dinámico -->
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000';
+
+    async function loadData() {
+      try {
+        const [tasksRes, devicesRes, rewardsRes] = await Promise.all([
+          fetch(`${API_URL}/api/tasks`),
+          fetch(`${API_URL}/api/devices`),
+          fetch(`${API_URL}/api/rewards`)
+        ]);
+
+        const tasks = await tasksRes.json();
+        const devices = await devicesRes.json();
+        const rewards = await rewardsRes.json();
+
+        renderTasks(tasks);
+        renderDevices(devices);
+        renderRewards(rewards);
+      } catch (err) {
+        console.error('Error cargando datos:', err);
+      }
+    }
+
+    function renderTasks(tasks) {
+      const list = document.getElementById('tasks-list');
+      list.innerHTML = tasks.map(t => `
+        <li class="item-row">
+          <div class="item-info">
+            <h4 style="text-decoration: ${t.isCompleted ? 'line-through' : 'none'}; opacity: ${t.isCompleted ? '0.5' : '1'};">${t.title}</h4>
+            <p>Asignado: ${t.assignee} | ${t.points} Pts</p>
+          </div>
+          <button class="toggle-btn ${t.isCompleted ? 'active' : ''}" onclick="toggleTask('${t.id}', ${!t.isCompleted})">
+            ${t.isCompleted ? 'Hecha' : 'Pendiente'}
+          </button>
+        </li>
+      `).join('');
+    }
+
+    function renderDevices(devices) {
+      const list = document.getElementById('devices-list');
+      list.innerHTML = devices.map(d => `
+        <li class="item-row">
+          <div class="item-info">
+            <h4>${d.name}</h4>
+            <p>Tipo: ${d.type}</p>
+          </div>
+          <button class="toggle-btn ${d.isOn ? 'active' : ''}" onclick="toggleDevice('${d.id}', ${!d.isOn})">
+            ${d.isOn ? 'ENCENDIDO' : 'APAGADO'}
+          </button>
+        </li>
+      `).join('');
+    }
+
+    function renderRewards(rewards) {
+      const list = document.getElementById('rewards-list');
+      list.innerHTML = rewards.map(r => `
+        <li class="item-row">
+          <div class="item-info">
+            <h4>${r.title}</h4>
+            <p>Por: ${r.claimedBy}</p>
+          </div>
+          <span style="color: var(--accent); font-weight: bold;">-${r.points} Pts</span>
+        </li>
+      `).join('');
+    }
+
+    async function toggleTask(id, isCompleted) {
+      await fetch(`${API_URL}/hometask_api/api.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update_task_completion', id, is_completed: isCompleted ? 1 : 0 })
+      });
+      loadData();
+    }
+
+    async function toggleDevice(id, isOn) {
+      await fetch(`${API_URL}/hometask_api/api.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'update_device_status', id, is_on: isOn ? 1 : 0 })
+      });
+      loadData();
+    }
+
+    async function addTask() {
+      const title = document.getElementById('new-task-title').value.trim();
+      const points = parseInt(document.getElementById('new-task-points').value) || 10;
+      if (!title) return;
+
+      await fetch(`${API_URL}/hometask_api/api.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'add_task', title, points, assignee: 'Carlos' })
+      });
+
+      document.getElementById('new-task-title').value = '';
+      document.getElementById('new-task-points').value = '';
+      loadData();
+    }
+
+    // Polling de actualización cada 3 segundos para sincronización en tiempo real
+    setInterval(loadData, 3000);
+    loadData();
+  </script>
+</body>
+</html>

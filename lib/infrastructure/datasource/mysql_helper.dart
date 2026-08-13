@@ -5,10 +5,10 @@ import 'package:http/http.dart' as http;
 class MySqlHelper {
   // Configuración del host dinámico para conectar desde web, emulador Android o escritorio
   static final String _baseUrl = kIsWeb 
-      ? 'http://localhost/hometask_api/api.php' 
+      ? 'http://localhost:3000/hometask_api/api.php' 
       : (defaultTargetPlatform == TargetPlatform.android 
-          ? 'http://10.0.2.2/hometask_api/api.php' 
-          : 'http://localhost/hometask_api/api.php');
+          ? 'http://10.0.2.2:3000/hometask_api/api.php' 
+          : 'http://localhost:3000/hometask_api/api.php');
 
   // Método auxiliar para realizar peticiones POST a la API PHP en XAMPP
   static Future<dynamic> post(String action, [Map<String, dynamic>? params]) async {

@@ -1,0 +1,103 @@
+{
+  "users": [
+    {
+      "id": "1",
+      "name": "Carlos",
+      "username": "carlos@hometask.com",
+      "role": "hijo"
+    }
+  ],
+  "pairing_codes": [
+    {
+      "device_id": "default_device",
+      "pin": "123456",
+      "linked": true,
+      "user": {
+        "name": "Carlos",
+        "username": "carlos@hometask.com",
+        "role": "hijo"
+      }
+    },
+    {
+      "device_id": "watch_1786598551782",
+      "pin": "832248",
+      "linked": true,
+      "user": {
+        "name": "Carlos",
+        "username": "carlos@hometask.com",
+        "role": "hijo"
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "1",
+      "title": "Ordenar la habitación",
+      "assignee": "Carlos",
+      "points": 20,
+      "isCompleted": false
+    },
+    {
+      "id": "2",
+      "title": "Sacar la basura",
+      "assignee": "Carlos",
+      "points": 15,
+      "isCompleted": false
+    },
+    {
+      "id": "3",
+      "title": "Hacer la tarea de matemáticas",
+      "assignee": "Carlos",
+      "points": 30,
+      "isCompleted": false
+    },
+    {
+      "id": "4",
+      "title": "Lavar los platos",
+      "assignee": "Carlos",
+      "points": 10,
+      "isCompleted": true
+    },
+    {
+      "id": "5",
+      "title": "Pasear al perro",
+      "assignee": "Carlos",
+      "points": 10,
+      "isCompleted": true
+    }
+  ],
+  "devices": [
+    {
+      "id": "1",
+      "name": "Luz de la Sala",
+      "type": "light",
+      "isOn": true
+    },
+    {
+      "id": "2",
+      "name": "Luz del Cuarto",
+      "type": "light",
+      "isOn": false
+    },
+    {
+      "id": "3",
+      "name": "Termostato Smart",
+      "type": "thermostat",
+      "isOn": true
+    },
+    {
+      "id": "4",
+      "name": "Smart TV",
+      "type": "tv",
+      "isOn": false
+    }
+  ],
+  "claimed_rewards": [
+    {
+      "id": "1",
+      "title": "1 Hora de Videojuegos",
+      "points": 50,
+      "claimedBy": "carlos@hometask.com"
+    }
+  ]
+}
